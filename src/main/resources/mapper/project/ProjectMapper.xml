@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.taskmanager.api.project.ProjectMapper">
+
+    <resultMap id="projectResultMap" type="com.taskmanager.api.project.ProjectDTO">
+        <id property="projectId" column="project_id"/>
+        <result property="projectKey" column="project_key"/>
+        <result property="projectName" column="project_name"/>
+        <result property="description" column="description"/>
+        <result property="ownerId" column="owner_id"/>
+        <result property="ownerName" column="owner_name"/>
+        <result property="useYn" column="use_yn"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="memberResultMap" type="com.taskmanager.api.project.ProjectMemberDTO">
+        <id property="memberId" column="member_id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="userName" column="user_name"/>
+        <result property="role" column="role"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="projectResultMap">
+        SELECT p.project_id, p.project_key, p.project_name, p.description,
+               p.owner_id, u.user_name AS owner_name, p.use_yn,
+               p.created_at, p.updated_at
+        FROM tb_project p
+        LEFT JOIN tb_user u ON p.owner_id = u.user_id
+        WHERE p.use_yn = 'Y'
+        ORDER BY p.project_id DESC
+    </select>
+
+    <select id="findById" resultMap="projectResultMap">
+        SELECT p.project_id, p.project_key, p.project_name, p.description,
+               p.owner_id, u.user_name AS owner_name, p.use_yn,
+               p.created_at, p.updated_at
+        FROM tb_project p
+        LEFT JOIN tb_user u ON p.owner_id = u.user_id
+        WHERE p.project_id = #{projectId}
+    </select>
+
+    <insert id="insert" parameterType="com.taskmanager.api.project.ProjectDTO" useGeneratedKeys="true" keyProperty="projectId">
+        INSERT INTO tb_project (project_key, project_name, description, owner_id, use_yn)
+        VALUES (#{projectKey}, #{projectName}, #{description}, #{ownerId}, #{useYn})
+    </insert>
+
+    <update id="update" parameterType="com.taskmanager.api.project.ProjectDTO">
+        UPDATE tb_project
+        SET project_name = #{projectName},
+            description = #{description},
+            owner_id = #{ownerId},
+            updated_at = NOW()
+        WHERE project_id = #{projectId}
+    </update>
+
+    <update id="delete">
+        UPDATE tb_project
+        SET use_yn = 'N', updated_at = NOW()
+        WHERE project_id = #{projectId}
+    </update>
+
+    <select id="findMembersByProjectId" resultMap="memberResultMap">
+        SELECT pm.member_id, pm.project_id, pm.user_id, u.user_name, pm.role
+        FROM tb_project_member pm
+        JOIN tb_user u ON pm.user_id = u.user_id
+        WHERE pm.project_id = #{projectId}
+        ORDER BY pm.member_id
+    </select>
+
+    <insert id="insertMember" parameterType="com.taskmanager.api.project.ProjectMemberDTO" useGeneratedKeys="true" keyProperty="memberId">
+        INSERT INTO tb_project_member (project_id, user_id, role)
+        VALUES (#{projectId}, #{userId}, #{role})
+    </insert>
+
+    <delete id="deleteMember">
+        DELETE FROM tb_project_member WHERE member_id = #{memberId}
+    </delete>
+
+</mapper>

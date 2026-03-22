@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.taskmanager.api.notification.NotificationMapper">
+
+    <resultMap id="notificationResultMap" type="com.taskmanager.api.notification.NotificationDTO">
+        <id property="notificationId" column="notification_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="type" column="type"/>
+        <result property="title" column="title"/>
+        <result property="message" column="message"/>
+        <result property="referenceId" column="reference_id"/>
+        <result property="isRead" column="is_read"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.taskmanager.api.notification.NotificationDTO" useGeneratedKeys="true" keyProperty="notificationId">
+        INSERT INTO tb_notification (user_id, type, title, message, reference_id, is_read)
+        VALUES (#{userId}, #{type}, #{title}, #{message}, #{referenceId}, 'N')
+    </insert>
+
+    <select id="findByUserId" resultMap="notificationResultMap">
+        SELECT notification_id, user_id, type, title, message, reference_id, is_read, created_at
+        FROM tb_notification
+        WHERE user_id = #{userId}
+        ORDER BY created_at DESC
+        LIMIT 50
+    </select>
+
+    <select id="countUnread" resultType="int">
+        SELECT COUNT(*)
+        FROM tb_notification
+        WHERE user_id = #{userId} AND is_read = 'N'
+    </select>
+
+    <update id="markAsRead">
+        UPDATE tb_notification
+        SET is_read = 'Y'
+        WHERE notification_id = #{notificationId}
+    </update>
+
+    <update id="markAllAsRead">
+        UPDATE tb_notification
+        SET is_read = 'Y'
+        WHERE user_id = #{userId} AND is_read = 'N'
+    </update>
+
+</mapper>

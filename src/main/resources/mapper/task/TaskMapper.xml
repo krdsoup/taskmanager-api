@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.taskmanager.api.task.TaskMapper">
+
+    <resultMap id="taskResultMap" type="com.taskmanager.api.task.TaskDTO">
+        <id property="taskId" column="task_id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="taskKey" column="task_key"/>
+        <result property="title" column="title"/>
+        <result property="description" column="description"/>
+        <result property="taskType" column="task_type"/>
+        <result property="status" column="status"/>
+        <result property="priority" column="priority"/>
+        <result property="assigneeId" column="assignee_id"/>
+        <result property="assigneeName" column="assignee_name"/>
+        <result property="reporterId" column="reporter_id"/>
+        <result property="reporterName" column="reporter_name"/>
+        <result property="dueDate" column="due_date"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="checklistTotal" column="checklist_total"/>
+        <result property="checklistChecked" column="checklist_checked"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="findByProjectId" resultMap="taskResultMap">
+        SELECT t.task_id, t.project_id, t.task_key, t.title, t.description,
+               t.task_type, t.status, t.priority,
+               t.assignee_id, a.user_name AS assignee_name,
+               t.reporter_id, r.user_name AS reporter_name,
+               t.due_date, t.sort_order, t.created_at, t.updated_at,
+               IFNULL(cl.checklist_total, 0) AS checklist_total,
+               IFNULL(cl.checklist_checked, 0) AS checklist_checked
+        FROM tb_task t
+        LEFT JOIN tb_user a ON t.assignee_id = a.user_id
+        LEFT JOIN tb_user r ON t.reporter_id = r.user_id
+        LEFT JOIN (
+            SELECT task_id,
+                   COUNT(*) AS checklist_total,
+                   SUM(CASE WHEN checked = 'Y' THEN 1 ELSE 0 END) AS checklist_checked
+            FROM tb_checklist_item
+            GROUP BY task_id
+        ) cl ON t.task_id = cl.task_id
+        WHERE t.project_id = #{projectId}
+        ORDER BY t.sort_order, t.task_id
+    </select>
+
+    <select id="findById" resultMap="taskResultMap">
+        SELECT t.task_id, t.project_id, t.task_key, t.title, t.description,
+               t.task_type, t.status, t.priority,
+               t.assignee_id, a.user_name AS assignee_name,
+               t.reporter_id, r.user_name AS reporter_name,
+               t.due_date, t.sort_order, t.created_at, t.updated_at,
+               IFNULL(cl.checklist_total, 0) AS checklist_total,
+               IFNULL(cl.checklist_checked, 0) AS checklist_checked
+        FROM tb_task t
+        LEFT JOIN tb_user a ON t.assignee_id = a.user_id
+        LEFT JOIN tb_user r ON t.reporter_id = r.user_id
+        LEFT JOIN (
+            SELECT task_id,
+                   COUNT(*) AS checklist_total,
+                   SUM(CASE WHEN checked = 'Y' THEN 1 ELSE 0 END) AS checklist_checked
+            FROM tb_checklist_item
+            GROUP BY task_id
+        ) cl ON t.task_id = cl.task_id
+        WHERE t.task_id = #{taskId}
+    </select>
+
+    <insert id="insert" parameterType="com.taskmanager.api.task.TaskDTO" useGeneratedKeys="true" keyProperty="taskId">
+        INSERT INTO tb_task (project_id, task_key, title, description, task_type, status, priority,
+                             assignee_id, reporter_id, due_date, sort_order)
+        VALUES (#{projectId}, #{taskKey}, #{title}, #{description}, #{taskType}, #{status}, #{priority},
+                #{assigneeId}, #{reporterId}, #{dueDate}, #{sortOrder})
+    </insert>
+
+    <update id="update" parameterType="com.taskmanager.api.task.TaskDTO">
+        UPDATE tb_task
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="taskType != null">task_type = #{taskType},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="priority != null">priority = #{priority},</if>
+            assignee_id = #{assigneeId},
+            <if test="reporterId != null">reporter_id = #{reporterId},</if>
+            due_date = #{dueDate},
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            updated_at = NOW(),
+        </set>
+        WHERE task_id = #{taskId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM tb_task WHERE task_id = #{taskId}
+    </delete>
+
+    <update id="updateStatus">
+        UPDATE tb_task
+        SET status = #{status}, updated_at = NOW()
+        WHERE task_id = #{taskId}
+    </update>
+
+    <update id="updateSortOrder">
+        UPDATE tb_task
+        SET sort_order = #{sortOrder}, updated_at = NOW()
+        WHERE task_id = #{taskId}
+    </update>
+
+    <select id="getNextSequence" resultType="java.lang.Integer">
+        SELECT IFNULL(MAX(CAST(SUBSTRING_INDEX(task_key, '-', -1) AS UNSIGNED)), 0) + 1
+        FROM tb_task
+        WHERE project_id = #{projectId}
+    </select>
+
+    <update id="incrementSequence">
+        <!-- Sequence is derived from MAX(task_key) in getNextSequence; this is a placeholder for future use -->
+        UPDATE tb_project SET updated_at = NOW() WHERE project_id = #{projectId}
+    </update>
+
+</mapper>

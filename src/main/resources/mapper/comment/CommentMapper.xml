@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.taskmanager.api.comment.CommentMapper">
+
+    <resultMap id="commentResultMap" type="com.taskmanager.api.comment.CommentDTO">
+        <id property="commentId" column="comment_id"/>
+        <result property="taskId" column="task_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="userName" column="user_name"/>
+        <result property="content" column="content"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="findByTaskId" resultMap="commentResultMap">
+        SELECT c.comment_id, c.task_id, c.user_id, u.user_name, c.content,
+               c.created_at, c.updated_at
+        FROM tb_comment c
+        JOIN tb_user u ON c.user_id = u.user_id
+        WHERE c.task_id = #{taskId}
+        ORDER BY c.created_at ASC
+    </select>
+
+    <insert id="insert" parameterType="com.taskmanager.api.comment.CommentDTO" useGeneratedKeys="true" keyProperty="commentId">
+        INSERT INTO tb_comment (task_id, user_id, content)
+        VALUES (#{taskId}, #{userId}, #{content})
+    </insert>
+
+    <update id="update" parameterType="com.taskmanager.api.comment.CommentDTO">
+        UPDATE tb_comment
+        SET content = #{content}, updated_at = NOW()
+        WHERE comment_id = #{commentId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM tb_comment WHERE comment_id = #{commentId}
+    </delete>
+
+</mapper>

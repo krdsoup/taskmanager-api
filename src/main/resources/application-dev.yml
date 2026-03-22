@@ -1,0 +1,31 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/taskmanager?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: taskmanager
+    password: taskmanager123!
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      idle-timeout: 300000
+      max-lifetime: 1200000
+      connection-timeout: 20000
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 6000ms
+
+jwt:
+  secret: dGFza21hbmFnZXItYXBpLWp3dC1zZWNyZXQta2V5LTIwMjYtY2hhbmdlLXRoaXMtaW4tcHJvZHVjdGlvbg==
+  access-token-expiration: 86400000
+  refresh-token-expiration: 2592000000
+
+logging:
+  level:
+    root: INFO
+    com.taskmanager.api: DEBUG

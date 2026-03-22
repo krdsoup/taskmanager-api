@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.taskmanager.api.user.UserMapper">
+
+    <resultMap id="userResultMap" type="com.taskmanager.api.user.UserDTO">
+        <id property="userId" column="user_id"/>
+        <result property="loginId" column="login_id"/>
+        <result property="password" column="password"/>
+        <result property="userName" column="user_name"/>
+        <result property="email" column="email"/>
+        <result property="role" column="role"/>
+        <result property="useYn" column="use_yn"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="findByLoginId" resultMap="userResultMap">
+        SELECT user_id, login_id, password, user_name, email, role, use_yn, created_at, updated_at
+        FROM tb_user
+        WHERE login_id = #{loginId}
+    </select>
+
+    <select id="findById" resultMap="userResultMap">
+        SELECT user_id, login_id, password, user_name, email, role, use_yn, created_at, updated_at
+        FROM tb_user
+        WHERE user_id = #{userId}
+    </select>
+
+    <insert id="insertUser" parameterType="com.taskmanager.api.user.UserDTO" useGeneratedKeys="true" keyProperty="userId">
+        INSERT INTO tb_user (login_id, password, user_name, email, role, use_yn)
+        VALUES (#{loginId}, #{password}, #{userName}, #{email}, #{role}, #{useYn})
+    </insert>
+
+    <select id="findAll" resultMap="userResultMap">
+        SELECT user_id, login_id, user_name, email, role, use_yn, created_at, updated_at
+        FROM tb_user
+        WHERE use_yn = 'Y'
+        ORDER BY user_id
+    </select>
+
+    <select id="searchUsers" resultMap="userResultMap">
+        SELECT user_id, login_id, user_name, email, role, use_yn, created_at, updated_at
+        FROM tb_user
+        WHERE use_yn = 'Y'
+          AND (
+              login_id LIKE CONCAT('%', #{keyword}, '%')
+              OR user_name LIKE CONCAT('%', #{keyword}, '%')
+              OR email LIKE CONCAT('%', #{keyword}, '%')
+          )
+        ORDER BY user_name
+        LIMIT 20
+    </select>
+
+    <select id="searchUsersExcludingProject" resultMap="userResultMap">
+        SELECT user_id, login_id, user_name, email, role, use_yn, created_at, updated_at
+        FROM tb_user
+        WHERE use_yn = 'Y'
+          AND (
+              login_id LIKE CONCAT('%', #{keyword}, '%')
+              OR user_name LIKE CONCAT('%', #{keyword}, '%')
+              OR email LIKE CONCAT('%', #{keyword}, '%')
+          )
+          AND user_id NOT IN (
+              SELECT user_id FROM tb_project_member WHERE project_id = #{projectId}
+          )
+        ORDER BY user_name
+        LIMIT 20
+    </select>
+
+</mapper>

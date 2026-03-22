@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.taskmanager.api.checklist.ChecklistMapper">
+
+    <resultMap id="checklistResultMap" type="com.taskmanager.api.checklist.ChecklistDTO">
+        <id property="itemId" column="item_id"/>
+        <result property="taskId" column="task_id"/>
+        <result property="content" column="content"/>
+        <result property="checked" column="checked"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdByName" column="created_by_name"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="findByTaskId" resultMap="checklistResultMap">
+        SELECT ci.item_id, ci.task_id, ci.content, ci.checked, ci.sort_order,
+               ci.created_by, u.user_name AS created_by_name,
+               ci.created_at, ci.updated_at
+        FROM tb_checklist_item ci
+        LEFT JOIN tb_user u ON ci.created_by = u.user_id
+        WHERE ci.task_id = #{taskId}
+        ORDER BY ci.sort_order ASC, ci.created_at ASC
+    </select>
+
+    <insert id="insert" parameterType="com.taskmanager.api.checklist.ChecklistDTO" useGeneratedKeys="true" keyProperty="itemId">
+        INSERT INTO tb_checklist_item (task_id, content, checked, sort_order, created_by)
+        VALUES (#{taskId}, #{content}, #{checked}, #{sortOrder}, #{createdBy})
+    </insert>
+
+    <update id="update" parameterType="com.taskmanager.api.checklist.ChecklistDTO">
+        UPDATE tb_checklist_item
+        SET content = #{content}, sort_order = #{sortOrder}, updated_at = NOW()
+        WHERE item_id = #{itemId}
+    </update>
+
+    <update id="updateChecked">
+        UPDATE tb_checklist_item
+        SET checked = #{checked}, updated_at = NOW()
+        WHERE item_id = #{itemId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM tb_checklist_item WHERE item_id = #{itemId}
+    </delete>
+
+    <delete id="deleteByTaskId">
+        DELETE FROM tb_checklist_item WHERE task_id = #{taskId}
+    </delete>
+
+    <select id="getMaxSortOrder" resultType="int">
+        SELECT COALESCE(MAX(sort_order), 0) FROM tb_checklist_item WHERE task_id = #{taskId}
+    </select>
+
+</mapper>

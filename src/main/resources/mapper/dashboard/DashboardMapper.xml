@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.taskmanager.api.dashboard.DashboardMapper">
+
+    <resultMap id="dashboardResultMap" type="com.taskmanager.api.dashboard.DashboardDTO">
+        <result property="projectId" column="project_id"/>
+        <result property="projectName" column="project_name"/>
+        <result property="todoCount" column="todo_count"/>
+        <result property="inProgressCount" column="in_progress_count"/>
+        <result property="inReviewCount" column="in_review_count"/>
+        <result property="doneCount" column="done_count"/>
+        <result property="totalCount" column="total_count"/>
+    </resultMap>
+
+    <select id="getProjectSummary" resultMap="dashboardResultMap">
+        SELECT p.project_id,
+               p.project_name,
+               SUM(CASE WHEN t.status = 'TODO' THEN 1 ELSE 0 END) AS todo_count,
+               SUM(CASE WHEN t.status = 'IN_PROGRESS' THEN 1 ELSE 0 END) AS in_progress_count,
+               SUM(CASE WHEN t.status = 'IN_REVIEW' THEN 1 ELSE 0 END) AS in_review_count,
+               SUM(CASE WHEN t.status = 'DONE' THEN 1 ELSE 0 END) AS done_count,
+               COUNT(t.task_id) AS total_count
+        FROM tb_project p
+        LEFT JOIN tb_task t ON p.project_id = t.project_id
+        WHERE p.project_id = #{projectId}
+          AND p.use_yn = 'Y'
+        GROUP BY p.project_id, p.project_name
+    </select>
+
+    <select id="getAllProjectSummaries" resultMap="dashboardResultMap">
+        SELECT p.project_id,
+               p.project_name,
+               SUM(CASE WHEN t.status = 'TODO' THEN 1 ELSE 0 END) AS todo_count,
+               SUM(CASE WHEN t.status = 'IN_PROGRESS' THEN 1 ELSE 0 END) AS in_progress_count,
+               SUM(CASE WHEN t.status = 'IN_REVIEW' THEN 1 ELSE 0 END) AS in_review_count,
+               SUM(CASE WHEN t.status = 'DONE' THEN 1 ELSE 0 END) AS done_count,
+               COUNT(t.task_id) AS total_count
+        FROM tb_project p
+        LEFT JOIN tb_task t ON p.project_id = t.project_id
+        WHERE p.use_yn = 'Y'
+        GROUP BY p.project_id, p.project_name
+        ORDER BY p.project_id
+    </select>
+
+</mapper>
